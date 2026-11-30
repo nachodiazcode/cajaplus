@@ -1,0 +1,65 @@
+<section class="stack narrow">
+  @if (store.shift(); as shift) {
+    @if (store.shiftOpen()) {
+      <article class="panel hero">
+        <p class="eyebrow">Turno abierto a las {{ time(shift.openedAt) }}</p>
+        <h2>Efectivo esperado</h2>
+        <p class="money-xl">{{ store.expectedCash() | clp }}</p>
+      </article>
+      <div class="stats two">
+        <article class="stat">
+          <span>Fondo inicial</span>
+          <strong>{{ shift.openingCash | clp }}</strong>
+        </article>
+        <article class="stat">
+          <span>Ventas en efectivo</span>
+          <strong>{{ cashSales() | clp }}</strong>
+        </article>
+        <article class="stat">
+          <span>Fiados cobrados</span>
+          <strong>{{ fiadoCash() | clp }}</strong>
+        </article>
+      </div>
+      <section class="panel">
+        <h2>Cerrar caja</h2>
+        <label class="field">
+          Conté en el cajón
+          <input inputmode="numeric" placeholder="Cuánto hay" [value]="countedRaw()" (input)="onCounted($event)" />
+        </label>
+        @if (countedReady()) {
+          <p class="diff" [class.is-ok]="diff() === 0" [class.is-bad]="diff() < 0">
+            @if (diff() === 0) {
+              Cuadra.
+            } @else if (diff() > 0) {
+              Sobra {{ diff() | clp }}.
+            } @else {
+              Falta {{ diff() * -1 | clp }}.
+            }
+          </p>
+        }
+        <button type="button" class="btn-lime" (click)="close()" [disabled]="!countedReady()">Cerrar caja</button>
+      </section>
+    } @else {
+      <article class="panel hero">
+        <p class="eyebrow">Último cierre {{ shift.closedAt ? time(shift.closedAt) : '' }}</p>
+        <h2>La caja está cerrada</h2>
+        @if (shift.closingCash !== null && shift.expectedAtClose !== null) {
+          <p>Contaste {{ shift.closingCash | clp }}. Esperado {{ shift.expectedAtClose | clp }}.</p>
+        }
+      </article>
+      <section class="panel">
+        <h2>Abrir con fondo</h2>
+        <label class="field">
+          Fondo inicial
+          <input inputmode="numeric" [value]="openingRaw()" (input)="onOpening($event)" />
+        </label>
+        <div class="bills">
+          @for (bill of bills; track bill) {
+            <button type="button" (click)="setOpening(bill)">{{ bill | clp }}</button>
+          }
+        </div>
+        <button type="button" class="btn-lime" (click)="open()">Abrir caja</button>
+      </section>
+    }
+  }
+</section>

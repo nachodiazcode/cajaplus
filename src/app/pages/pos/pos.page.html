@@ -1,0 +1,266 @@
+<section class="pos">
+  <div class="catalog">
+    <div class="catalog-tools">
+      <label class="search-wrap">
+        <span class="sr">Buscar producto o código</span>
+        <input
+          #searchBox
+          class="search"
+          type="search"
+          placeholder="Buscar producto o código"
+          enterkeyhint="search"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          [value]="query()"
+          (input)="onQuery($event)"
+          (keydown.enter)="onSearchEnter()"
+        />
+      </label>
+
+      <div class="qty-box">
+        <span>Cantidad</span>
+        <button type="button" (click)="stepQty(-1)" [disabled]="saleQty() <= 1" aria-label="Bajar cantidad">−</button>
+        <input inputmode="numeric" [value]="qtyRaw()" (input)="onQty($event)" aria-label="Cantidad a marcar" />
+        <button type="button" (click)="stepQty(1)" aria-label="Subir cantidad">+</button>
+      </div>
+
+      <div class="chips" role="tablist" aria-label="Categorías">
+        @for (item of chips; track item.id) {
+          <button type="button" class="chip" [class.is-on]="chip() === item.id" (click)="chip.set(item.id)">
+            {{ item.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="grid">
+      @for (product of visible(); track product.id) {
+        <article class="product" [class.is-in]="store.qtyOf(product.id) > 0" [class.is-out]="product.stock === 0">
+          <div class="product-band" [attr.data-cat]="product.category" aria-hidden="true">
+            <span class="band-mark"><app-icon [name]="product.category" [size]="22" /></span>
+          </div>
+          <button type="button" class="product-hit" (click)="add(product.id)" [disabled]="product.stock === 0">
+            <strong class="product-name">{{ product.name }}</strong>
+            <span class="product-price">{{ product.price | clp }}</span>
+            <span class="product-meta">
+              <span class="product-cat">{{ labelOf(product.category) }}</span>
+              @if (product.stock === 0) {
+                <span class="stock-bad">Agotado</span>
+              } @else if (product.stock <= 5) {
+                <span class="stock-low">Quedan {{ product.stock }}</span>
+              }
+            </span>
+          </button>
+          <button
+            type="button"
+            class="star"
+            [class.is-fav]="product.favorite"
+            [attr.aria-pressed]="product.favorite"
+            [attr.aria-label]="product.favorite ? 'Quitar de favoritos' : 'Marcar favorito'"
+            (click)="store.toggleFavorite(product.id)"
+          >
+            ★
+          </button>
+          <div class="product-actions">
+            <div class="stepper">
+              <button
+                type="button"
+                (click)="bump(product.id, -1)"
+                [disabled]="store.qtyOf(product.id) === 0"
+                [attr.aria-label]="'Quitar uno de ' + product.name"
+              >
+                −
+              </button>
+              <span>{{ store.qtyOf(product.id) }}</span>
+              <button
+                type="button"
+                (click)="bump(product.id, 1)"
+                [disabled]="product.stock === 0 || store.qtyOf(product.id) >= product.stock"
+                [attr.aria-label]="'Agregar otro ' + product.name"
+              >
+                +
+              </button>
+            </div>
+            <button type="button" class="btn-add" (click)="add(product.id)" [disabled]="product.stock === 0">Agregar</button>
+            @if (store.qtyOf(product.id) > 0) {
+              <button type="button" class="line-remove" (click)="remove(product.id)">Quitar</button>
+            }
+          </div>
+        </article>
+      } @empty {
+        <p class="empty">Nada con ese nombre o código.</p>
+      }
+    </div>
+  </div>
+
+  @if (cartOpen()) {
+    <button type="button" class="backdrop cart-only" aria-label="Cerrar cuenta" (click)="cartOpen.set(false)"></button>
+  }
+
+  <section class="ticket" [class.is-open]="cartOpen()" aria-label="Cuenta">
+    <div class="grabber"></div>
+    <header class="ticket-head">
+      <h2>Cuenta</h2>
+      <span>{{ store.cartCount() }} {{ store.cartCount() === 1 ? 'ítem' : 'ítems' }}</span>
+      @if (store.cartCount() > 0) {
+        <button type="button" class="btn-text" (click)="store.clearCart()">Vaciar</button>
+      }
+    </header>
+
+    <div class="ticket-body">
+      @if (store.cart().length === 0) {
+        <p class="ticket-empty">
+          <span class="empty-mark" aria-hidden="true"><app-icon name="sell" [size]="22" /></span>
+          <strong>La cuenta está vacía</strong>
+          <span>Toca un producto para sumarlo.</span>
+        </p>
+      } @else {
+        <ul class="lines">
+          @for (line of store.cart(); track line.productId) {
+            <li class="line">
+              <div class="line-copy">
+                <strong>{{ line.name }}</strong>
+                <span>{{ line.unitPrice | clp }}</span>
+              </div>
+              <b>{{ line.qty * line.unitPrice | clp }}</b>
+              <div class="line-tools">
+                <div class="stepper">
+                  <button type="button" (click)="bump(line.productId, -1)" [attr.aria-label]="'Quitar uno de ' + line.name">−</button>
+                  <span>{{ line.qty }}</span>
+                  <button type="button" (click)="bump(line.productId, 1)" [attr.aria-label]="'Agregar otro ' + line.name">+</button>
+                </div>
+                <button type="button" class="line-remove" (click)="remove(line.productId)">Quitar</button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <div class="ticket-foot">
+      <div class="total-row">
+        <span>Total</span>
+        <strong>{{ store.cartTotal() | clp }}</strong>
+      </div>
+      @if (store.shiftOpen()) {
+        <button type="button" class="btn-lime" (click)="openPay()" [disabled]="store.cartCount() === 0">Cobrar</button>
+      } @else {
+        <a class="btn-lime" routerLink="/caja">Abrir caja para cobrar</a>
+      }
+    </div>
+  </section>
+</section>
+
+<div class="cartbar">
+  <button type="button" class="cartbar-info" (click)="cartOpen.set(true)">
+    <span>{{ store.cartCount() }} {{ store.cartCount() === 1 ? 'ítem' : 'ítems' }}</span>
+    <strong>{{ store.cartTotal() | clp }}</strong>
+  </button>
+  @if (store.shiftOpen()) {
+    <button type="button" class="btn-lime" (click)="openPay()" [disabled]="store.cartCount() === 0">Cobrar</button>
+  } @else {
+    <a class="btn-lime" routerLink="/caja">Abrir</a>
+  }
+</div>
+
+@if (toast()) {
+  <p class="toast" role="status">{{ toast() }}</p>
+}
+
+@if (payOpen()) {
+  <button type="button" class="backdrop" aria-label="Cerrar cobro" (click)="closePay()"></button>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="pay-title">
+    <div class="grabber"></div>
+    @if (receipt(); as sale) {
+      <div class="sheet-scroll">
+      <div class="receipt">
+        <p class="receipt-brand">CajaPlus</p>
+        <h2 id="pay-title">Ticket {{ ticket(sale.number) }}</h2>
+        <p class="muted">{{ when(sale.at) }}</p>
+        <ul class="lines">
+          @for (line of sale.lines; track line.productId) {
+            <li class="line receipt-line">
+              <span>{{ line.qty }} × {{ line.name }}</span>
+              <b>{{ line.qty * line.unitPrice | clp }}</b>
+            </li>
+          }
+        </ul>
+        <div class="total-row">
+          <span>Total</span>
+          <strong>{{ sale.total | clp }}</strong>
+        </div>
+        <p>{{ methodName(sale.method) }} @if (sale.customerName) { · {{ sale.customerName }} }</p>
+        @if (sale.method === 'efectivo') {
+          <p>Recibido {{ sale.paid | clp }} · Vuelto {{ sale.change | clp }}</p>
+        }
+      </div>
+      </div>
+      <div class="sheet-actions no-print">
+        <button type="button" class="btn-lime" (click)="newSale()">Nueva venta</button>
+        <button type="button" class="btn-ghost" (click)="print()">Imprimir</button>
+      </div>
+    } @else {
+      <div class="sheet-scroll">
+      <header class="sheet-head">
+        <h2 id="pay-title">Cobrar</h2>
+        <strong class="money-xl">{{ store.cartTotal() | clp }}</strong>
+      </header>
+      <div class="methods">
+        @for (item of methods; track item.id) {
+          <button type="button" class="method" [class.is-on]="method() === item.id" (click)="method.set(item.id)">
+            <strong>{{ item.label }}</strong>
+            <span>{{ item.hint }}</span>
+          </button>
+        }
+      </div>
+
+      @if (method() === 'efectivo') {
+        <div class="cash">
+          <label class="field">
+            Recibido
+            <input inputmode="numeric" [value]="receivedRaw()" (input)="onReceived($event)" />
+          </label>
+          <p class="vuelto">Vuelto <strong>{{ change() | clp }}</strong></p>
+          <div class="bills">
+            <button type="button" (click)="setBill('exacto')">Exacto</button>
+            @for (bill of bills; track bill) {
+              <button type="button" (click)="setBill(bill)">{{ bill | clp }}</button>
+            }
+          </div>
+          <div class="pad">
+            @for (digit of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0']; track digit) {
+              <button type="button" (click)="typeDigit(digit)">{{ digit }}</button>
+            }
+            <button type="button" (click)="backspace()" aria-label="Borrar">⌫</button>
+          </div>
+        </div>
+      }
+
+      @if (method() === 'fiado') {
+        <label class="field">
+          Nombre
+          <input list="fiado-nombres" [value]="customer()" (input)="onCustomer($event)" placeholder="¿Quién queda debiendo?" />
+        </label>
+        <datalist id="fiado-nombres">
+          @for (name of fiadoNames(); track name) {
+            <option [value]="name"></option>
+          }
+        </datalist>
+      }
+      </div>
+
+      <button type="button" class="btn-lime sheet-submit" (click)="charge()" [disabled]="!canCharge()">
+        @switch (method()) {
+          @case ('efectivo') { Confirmar efectivo }
+          @case ('mercadopago') { Anotar Mercado Pago }
+          @case ('bancochile') { Anotar Banco de Chile }
+          @case ('getnet') { Anotar Getnet }
+          @case ('transferencia') { Cobrar transferencia }
+          @case ('fiado') { Anotar fiado }
+          @default { Cobrar }
+        }
+      </button>
+    }
+  </section>
+}

@@ -1,0 +1,128 @@
+<section class="stack">
+  <div class="stats">
+    <article class="stat">
+      <span>Ventas de hoy</span>
+      <strong>{{ total() | clp }}</strong>
+    </article>
+    <article class="stat">
+      <span>Tickets</span>
+      <strong>{{ active().length }}</strong>
+    </article>
+    <article class="stat">
+      <span>Efectivo</span>
+      <strong>{{ cash() | clp }}</strong>
+    </article>
+    <article class="stat">
+      <span>Otros medios</span>
+      <strong>{{ other() | clp }}</strong>
+    </article>
+  </div>
+
+  <div class="panels">
+    <section class="panel">
+      <h2>Últimas ventas</h2>
+      @if (todaySales().length === 0) {
+        <p class="empty">Todavía no hay ventas hoy.</p>
+      } @else {
+        <ul class="sale-list">
+          @for (sale of todaySales(); track sale.id) {
+            <li class="sale sale-card" [class.is-void]="sale.voided">
+              <div class="sale-top">
+                <div>
+                  <strong>Ticket {{ ticket(sale.number) }}</strong>
+                  <small>
+                    {{ time(sale.at) }} · {{ methodName(sale.method) }} · {{ sale.lines.length }} ítems
+                    @if (sale.customerName) { · {{ sale.customerName }} }
+                    @if (sale.voided) { · Anulada }
+                  </small>
+                </div>
+                <b>{{ sale.total | clp }}</b>
+                @if (canVoid(sale)) {
+                  <button type="button" class="line-remove" (click)="voidSale(sale.id)">Borrar ticket</button>
+                }
+              </div>
+              @if (!sale.voided) {
+                <ul class="sale-lines">
+                  @for (line of sale.lines; track line.productId) {
+                    <li class="sale-line">
+                      <span>{{ line.qty }} × {{ line.name }}</span>
+                      <b>{{ line.qty * line.unitPrice | clp }}</b>
+                      @if (canVoid(sale)) {
+                        <button type="button" class="line-remove" (click)="removeLine(sale.id, line.productId)">Borrar</button>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <div class="side-col">
+      <section class="panel">
+        <h2>Cómo pagaron</h2>
+        @if (mix().length === 0) {
+          <p class="empty">Todavía no hay pagos.</p>
+        }
+        <ul class="bars">
+          @for (item of mix(); track item.method) {
+            <li>
+              <div class="bar-label">
+                <span>{{ item.label }}</span>
+                <b>{{ item.amount | clp }}</b>
+              </div>
+              <div class="bar-track">
+                <span class="bar-fill" [attr.data-method]="item.method" [style.width.%]="item.share"></span>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="panel">
+        <h2>Stock bajo</h2>
+        @if (lowStock().length === 0) {
+          <p class="empty">Todo con stock tranquilo.</p>
+        } @else {
+          <ul class="low">
+            @for (product of lowStock(); track product.id) {
+              <li>
+                <span>{{ product.name }}</span>
+                <b [class.is-out]="product.stock === 0">{{ product.stock === 0 ? 'Agotado' : product.stock + ' quedan' }}</b>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  </div>
+
+  <section class="panel">
+    <h2>Fiados por cobrar</h2>
+    @if (note()) {
+      <p class="error">{{ note() }}</p>
+    }
+    @if (fiados().length === 0) {
+      <p class="empty">Nadie está debiendo.</p>
+    } @else {
+      <ul class="sale-list">
+        @for (sale of fiados(); track sale.id) {
+          <li class="sale fiado">
+            <div>
+              <strong>{{ sale.customerName }}</strong>
+              <small>Ticket {{ ticket(sale.number) }} · {{ time(sale.at) }}</small>
+            </div>
+            <b>{{ sale.total | clp }}</b>
+            <div class="settle">
+              <button type="button" class="btn-ghost slim" (click)="settle(sale.id, 'efectivo')">Efectivo</button>
+              <button type="button" class="btn-ghost slim" (click)="settle(sale.id, 'debito')">Débito</button>
+              <button type="button" class="btn-ghost slim" (click)="settle(sale.id, 'transferencia')">Transferencia</button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</section>

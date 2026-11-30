@@ -1,0 +1,76 @@
+<section class="stack">
+  <div class="toolbar">
+    <label class="search-wrap">
+      <span class="sr">Buscar en el catálogo</span>
+      <input class="search" type="search" placeholder="Buscar en el catálogo" [value]="query()" (input)="onQuery($event)" />
+    </label>
+    <button type="button" class="btn-lime" (click)="create()">Nuevo producto</button>
+  </div>
+
+  <div class="list">
+    @for (product of visible(); track product.id) {
+      <button type="button" class="row" (click)="edit(product)">
+        <span class="row-main">
+          <strong>{{ product.name }}</strong>
+          <small>{{ labelOf(product.category) }} · {{ product.sku }} · {{ product.stock === 0 ? 'Agotado' : product.stock + ' en stock' }}</small>
+        </span>
+        <b>{{ product.price | clp }}</b>
+      </button>
+    } @empty {
+      <p class="empty">No hay productos con esa búsqueda.</p>
+    }
+  </div>
+
+  <button type="button" class="btn-text" (click)="restore()">
+    {{ confirmRestore() ? 'Confirmar: vuelve el catálogo de ejemplo' : 'Restaurar catálogo de ejemplo' }}
+  </button>
+</section>
+
+@if (editor(); as draft) {
+  <button type="button" class="backdrop" aria-label="Cerrar editor" (click)="close()"></button>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="product-title">
+    <div class="grabber"></div>
+    <h2 id="product-title">{{ draft.id ? 'Editar producto' : 'Nuevo producto' }}</h2>
+    <form class="form" (submit)="$event.preventDefault(); save()">
+      <label class="field">
+        Nombre
+        <input [value]="draft.name" (input)="onName($event)" />
+      </label>
+      <div class="split">
+        <label class="field">
+          Precio
+          <input inputmode="numeric" [value]="draft.price" (input)="onPrice($event)" />
+        </label>
+        <label class="field">
+          Stock
+          <input inputmode="numeric" [value]="draft.stock" (input)="onStock($event)" />
+        </label>
+      </div>
+      <label class="field">
+        Categoría
+        <select [value]="draft.category" (change)="onCategory($event)">
+          @for (category of categories; track category.id) {
+            <option [value]="category.id">{{ category.label }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        Código
+        <input [value]="draft.sku" (input)="onSku($event)" placeholder="Se crea solo si lo dejas vacío" />
+      </label>
+      <label class="check">
+        <input type="checkbox" [checked]="draft.favorite" (change)="onFavorite($event)" />
+        Favorito en la caja
+      </label>
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+      <button type="submit" class="btn-lime">Guardar</button>
+      @if (draft.id) {
+        <button type="button" class="btn-danger" (click)="remove()">
+          {{ confirmDelete() ? 'Confirmar eliminación' : 'Eliminar' }}
+        </button>
+      }
+    </form>
+  </section>
+}

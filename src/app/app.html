@@ -1,0 +1,42 @@
+<div class="shell">
+  <aside class="rail">
+    <a class="brand" routerLink="/vender">
+      <span class="brand-mark">C+</span>
+      <span class="brand-text">
+        <strong>CajaPlus</strong>
+        <small>Almacén</small>
+      </span>
+    </a>
+    <nav class="rail-nav" aria-label="Secciones">
+      @for (item of nav; track item.path) {
+        <a class="rail-link" [routerLink]="item.path" routerLinkActive="is-active">
+          <app-icon [name]="item.icon" />
+          <span>{{ item.label }}</span>
+        </a>
+      }
+    </nav>
+  </aside>
+
+  <main class="workspace">
+    <header class="topbar">
+      <a class="top-brand" routerLink="/vender" aria-label="CajaPlus">C+</a>
+      <div class="heading">
+        <p class="eyebrow">{{ dateLabel }}</p>
+        <h1>{{ pageTitle() }}</h1>
+      </div>
+      <a class="shift-pill" routerLink="/caja" [class.is-open]="store.shiftOpen()">
+        {{ store.shiftOpen() ? 'Caja abierta' : 'Caja cerrada' }}
+      </a>
+    </header>
+    <router-outlet />
+  </main>
+
+  <nav class="tabbar" aria-label="Secciones">
+    @for (item of nav; track item.path) {
+      <a class="tab-link" [routerLink]="item.path" routerLinkActive="is-active">
+        <span class="ico"><app-icon [name]="item.icon" /></span>
+        <span>{{ item.label }}</span>
+      </a>
+    }
+  </nav>
+</div>
